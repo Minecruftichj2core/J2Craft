@@ -1,0 +1,56 @@
+name: Build APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Setup Java
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'temurin'
+          java-version: '11'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v2
+
+      - name: Install NDK
+        run: |
+          sdkmanager "ndk;21.4.7075529"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/21.4.7075529" >> $GITHUB_ENV
+
+      - name: Download Godot 3.6.1
+        run: |
+          wget https://github.com/godotengine/godot/releases/download/3.6.1-stable/Godot_v3.6.1-stable_linux_headless.64.zip
+          unzip Godot_v3.6.1-stable_linux_headless.64.zip
+          mv Godot_v3.6.1-stable_linux_headless.64 godot
+          chmod +x godot
+
+      - name: Download Export Templates
+        run: |
+          wget https://github.com/godotengine/godot/releases/download/3.6.1-stable/Godot_v3.6.1-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/templates/3.6.1.stable
+          unzip -q Godot_v3.6.1-stable_export_templates.tpz -d /tmp/templates
+          mv /tmp/templates/templates/android_debug.apk ~/.local/share/godot/templates/3.6.1.stable/
+          mv /tmp/templates/templates/android_release.apk ~/.local/share/godot/templates/3.6.1.stable/
+
+      - name: Create keystore
+        run: |
+          keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+
+      - name: Export APK
+        run: |
+          ./godot --headless --path . --export-debug "Android" J2Craft.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v3
+        with:
+          name: J2Craft-APK
+          path: J2Craft.apk
