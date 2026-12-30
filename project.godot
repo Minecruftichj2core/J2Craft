@@ -1,0 +1,17 @@
+config_version=4
+
+[application]
+config/name="J2Craft"
+run/main_scene="res://main.tscn"
+
+[display]
+window/size/width=480
+window/size/height=270
+window/size/resizable=false
+window/stretch/mode="2d"
+window/stretch/aspect="keep"
+
+[rendering]
+quality/driver/driver_name="GLES2"
+quality/2d/use_pixel_snap=true
+environment/default_clear_color=Color(0.5, 0.7, 1, 1)
